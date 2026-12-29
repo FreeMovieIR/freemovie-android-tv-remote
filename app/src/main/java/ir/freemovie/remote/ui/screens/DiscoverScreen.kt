@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import ir.freemovie.remote.R
 import ir.freemovie.remote.RemoteUiState
+import ir.freemovie.remote.data.RemoteQueueItemDto
 import ir.freemovie.remote.data.RemoteTitleDto
 import ir.freemovie.remote.ui.theme.FmColors
 
@@ -67,6 +68,7 @@ fun DiscoverScreen(
     onDismissSheet: () -> Unit,
     onCastDetail: (RemoteTitleDto) -> Unit,
     onCastStream: (RemoteTitleDto, String, Int?, Int?) -> Unit,
+    onAddToQueue: (RemoteQueueItemDto) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
 
@@ -242,7 +244,28 @@ fun DiscoverScreen(
                                             Text(link.size, style = MaterialTheme.typography.labelSmall, color = FmColors.TextMuted)
                                         }
                                     }
-                                    Text(stringResource(R.string.discover_play_on_tv), style = MaterialTheme.typography.labelLarge, color = FmColors.TextPrimary)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            text = "+ صف",
+                                            style = MaterialTheme.typography.labelLarge,
+                                            color = FmColors.TextMuted,
+                                            modifier = Modifier
+                                                .clickable {
+                                                    onAddToQueue(
+                                                        RemoteQueueItemDto(
+                                                            id = "${selected.type}:${selected.tmdbId}:${link.quality}",
+                                                            type = selected.type,
+                                                            tmdbId = selected.tmdbId,
+                                                            title = "${selected.title} (${link.quality})",
+                                                            url = link.url,
+                                                            posterUrl = selected.posterUrl,
+                                                        ),
+                                                    )
+                                                }
+                                                .padding(horizontal = 6.dp, vertical = 4.dp),
+                                        )
+                                        Text(stringResource(R.string.discover_play_on_tv), style = MaterialTheme.typography.labelLarge, color = FmColors.TextPrimary)
+                                    }
                                 }
                             }
                         }

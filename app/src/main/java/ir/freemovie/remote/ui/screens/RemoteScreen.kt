@@ -1,5 +1,10 @@
 package ir.freemovie.remote.ui.screens
 
+import android.app.Activity
+import android.content.Intent
+import android.speech.RecognizerIntent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
@@ -35,7 +41,9 @@ import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
@@ -76,11 +84,22 @@ fun RemoteScreen(
     onDpad: (String) -> Unit,
     onNavigateTv: (String) -> Unit,
     onSendText: (String) -> Unit,
+    onKeyAction: (String) -> Unit,
     onPlayback: (String) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     var touchpadMode by remember { mutableStateOf(false) }
     var textInput by remember { mutableStateOf("") }
+
+    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spoken.isNullOrBlank()) {
+                textInput = spoken
+                onSendText(spoken)
+            }
+        }
+    }
 
     fun tapKey(key: String) {
         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -260,6 +279,49 @@ fun RemoteScreen(
                         modifier = Modifier.height(54.dp),
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = stringResource(R.string.remote_keyboard_send))
+                    }
+                    IconButton(
+                        onClick = {
+                            runCatching {
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR")
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "نام فیلم یا سریال را بگویید")
+                                }
+                                voiceLauncher.launch(intent)
+                            }
+                        },
+                    ) {
+                        Icon(Icons.Rounded.Mic, "جستجوی صوتی", tint = FmColors.AccentBright)
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = { onKeyAction("backspace") },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Icon(Icons.AutoMirrored.Rounded.Backspace, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(4.dp))
+                        Text("پاک کردن حرف")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            textInput = ""
+                            onKeyAction("clear")
+                        },
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("خالی کردن")
+                    }
+                    OutlinedButton(
+                        onClick = { onKeyAction("enter") },
+                        shape = RoundedCornerShape(10.dp),
+                    ) {
+                        Text("Enter")
                     }
                 }
             }

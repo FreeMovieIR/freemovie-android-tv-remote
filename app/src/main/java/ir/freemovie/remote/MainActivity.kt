@@ -2,18 +2,20 @@ package ir.freemovie.remote
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
-import ir.freemovie.remote.data.RemoteFormatters
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,8 +24,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Gamepad
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -42,8 +49,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import ir.freemovie.remote.data.RemoteFormatters
 import ir.freemovie.remote.ui.screens.ConnectScreen
 import ir.freemovie.remote.ui.screens.DiscoverScreen
 import ir.freemovie.remote.ui.screens.PlayerScreen
@@ -58,8 +67,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         handlePairIntent(intent)
         setContent {
-            FreeMovieRemoteTheme {
-                FreeMovieRemoteApp(viewModel)
+            val state by viewModel.uiState.collectAsState()
+            FreeMovieRemoteTheme(oledMode = state.oledMode) {
+                FreeMovieRemoteApp(viewModel, state)
             }
         }
     }
@@ -70,6 +80,23 @@ class MainActivity : ComponentActivity() {
         handlePairIntent(intent)
     }
 
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val st = viewModel.uiState.value
+        if (st.hardwareVolumeEnabled && st.connection != null && !st.touchLocked) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    viewModel.playback("volume_up")
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    viewModel.playback("volume_down")
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
     private fun handlePairIntent(intent: Intent?) {
         val uriString = intent?.data?.toString() ?: return
         val parsed = RemoteFormatters.parsePairUri(uriString) ?: return
@@ -78,8 +105,10 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun FreeMovieRemoteApp(viewModel: RemoteViewModel) {
-    val state by viewModel.uiState.collectAsState()
+private fun FreeMovieRemoteApp(
+    viewModel: RemoteViewModel,
+    state: RemoteUiState,
+) {
     var selectedTab by remember { mutableIntStateOf(if (state.connection == null) 3 else 0) }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -89,122 +118,174 @@ private fun FreeMovieRemoteApp(viewModel: RemoteViewModel) {
         viewModel.clearToast()
     }
 
-    Scaffold(
-        containerColor = FmColors.Background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(FmColors.SurfaceDeep)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column {
-                    Text(
-                        text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = FmColors.AccentBright,
-                    )
-                    Text(
-                        text = state.connection?.let {
-                            stringResource(R.string.status_connected, it.tvName)
-                        } ?: stringResource(R.string.status_disconnected),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = FmColors.TextMuted,
-                    )
-                }
-                Box(
+    val topBarBg = if (state.oledMode) Color(0xFF0A0A0A) else FmColors.SurfaceDeep
+    val mainBg = if (state.oledMode) FmColors.OledBlack else FmColors.Background
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = mainBg,
+            snackbarHost = { SnackbarHost(snackbarHostState) },
+            topBar = {
+                Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (state.connectedOnline) FmColors.Surface else FmColors.AccentSoft)
-                        .clickable { selectedTab = 3 }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .fillMaxWidth()
+                        .background(topBarBg)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (state.connectedOnline) FmColors.Success else FmColors.Accent),
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.app_name),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = FmColors.AccentBright,
                         )
                         Text(
-                            text = if (state.connectedOnline) "آنلاین" else stringResource(R.string.status_go_connect),
+                            text = state.connection?.let {
+                                stringResource(R.string.status_connected, it.tvName)
+                            } ?: stringResource(R.string.status_disconnected),
                             style = MaterialTheme.typography.labelSmall,
-                            color = FmColors.TextPrimary,
+                            color = FmColors.TextMuted,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconButton(onClick = viewModel::toggleTouchLock) {
+                            Icon(
+                                imageVector = if (state.touchLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                                contentDescription = "قفل تاچ",
+                                tint = if (state.touchLocked) FmColors.AccentBright else FmColors.TextMuted,
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(20.dp))
+                                .background(if (state.connectedOnline) FmColors.Surface else FmColors.AccentSoft)
+                                .clickable { selectedTab = 3 }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(if (state.connectedOnline) FmColors.Success else FmColors.Accent),
+                                )
+                                Text(
+                                    text = if (state.connectedOnline) "آنلاین" else stringResource(R.string.status_go_connect),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FmColors.TextPrimary,
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            bottomBar = {
+                NavigationBar(containerColor = topBarBg) {
+                    val tabs = listOf(
+                        Triple(0, R.string.tab_remote, Icons.Rounded.Gamepad),
+                        Triple(1, R.string.tab_player, Icons.Rounded.PlayCircle),
+                        Triple(2, R.string.tab_discover, Icons.Rounded.Explore),
+                        Triple(3, R.string.tab_connect, Icons.Rounded.Cast),
+                    )
+                    tabs.forEach { (idx, labelRes, icon) ->
+                        NavigationBarItem(
+                            selected = selectedTab == idx,
+                            onClick = { selectedTab = idx },
+                            icon = { Icon(icon, contentDescription = stringResource(labelRes)) },
+                            label = { Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = FmColors.Background,
+                                selectedTextColor = FmColors.AccentBright,
+                                indicatorColor = FmColors.Accent,
+                                unselectedIconColor = FmColors.TextMuted,
+                                unselectedTextColor = FmColors.TextMuted,
+                            ),
                         )
                     }
                 }
-            }
-        },
-        bottomBar = {
-            NavigationBar(containerColor = FmColors.SurfaceDeep) {
-                val tabs = listOf(
-                    Triple(0, R.string.tab_remote, Icons.Rounded.Gamepad),
-                    Triple(1, R.string.tab_player, Icons.Rounded.PlayCircle),
-                    Triple(2, R.string.tab_discover, Icons.Rounded.Explore),
-                    Triple(3, R.string.tab_connect, Icons.Rounded.Cast),
-                )
-                tabs.forEach { (idx, labelRes, icon) ->
-                    NavigationBarItem(
-                        selected = selectedTab == idx,
-                        onClick = { selectedTab = idx },
-                        icon = { Icon(icon, contentDescription = stringResource(labelRes)) },
-                        label = { Text(stringResource(labelRes), style = MaterialTheme.typography.labelSmall) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = FmColors.Background,
-                            selectedTextColor = FmColors.AccentBright,
-                            indicatorColor = FmColors.Accent,
-                            unselectedIconColor = FmColors.TextMuted,
-                            unselectedTextColor = FmColors.TextMuted,
-                        ),
+            },
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            ) {
+                when (selectedTab) {
+                    0 -> RemoteScreen(
+                        state = state,
+                        onDpad = viewModel::sendDpad,
+                        onNavigateTv = viewModel::navigateTv,
+                        onSendText = { viewModel.sendText(it, submit = true) },
+                        onKeyAction = { action -> viewModel.sendText("", submit = false, keyAction = action) },
+                        onPlayback = { action -> viewModel.playback(action) },
+                    )
+                    1 -> PlayerScreen(
+                        state = state,
+                        onPlayback = viewModel::playback,
+                        onSleepTimer = viewModel::startSleepTimer,
+                        onTogglePrivateListening = viewModel::togglePrivateListening,
+                        onUploadSubtitle = viewModel::uploadSubtitle,
+                        onModifyQueue = viewModel::modifyQueue,
+                    )
+                    2 -> DiscoverScreen(
+                        state = state,
+                        onSearch = viewModel::searchCatalog,
+                        onRefresh = viewModel::loadTrending,
+                        onSelectTitle = viewModel::openTitleSheet,
+                        onDismissSheet = viewModel::closeTitleSheet,
+                        onCastDetail = viewModel::castDetail,
+                        onCastStream = { item, url, season, ep ->
+                            viewModel.castStream(item, url, season, ep)
+                            selectedTab = 1
+                        },
+                        onAddToQueue = { q -> viewModel.modifyQueue("add", item = q) },
+                    )
+                    3 -> ConnectScreen(
+                        state = state,
+                        onScan = viewModel::startScan,
+                        onPair = viewModel::pair,
+                        onSwitchTv = viewModel::switchTv,
+                        onRemoveTv = viewModel::removeSavedTv,
+                        onDisconnect = viewModel::disconnect,
+                        onToggleOled = viewModel::toggleOledMode,
+                        onToggleHardwareVolume = viewModel::toggleHardwareVolume,
+                        onDismissUpdates = viewModel::dismissUpdatesForWeek,
+                        onCheckUpdates = { viewModel.checkForUpdates(force = true) },
                     )
                 }
             }
-        },
-    ) { padding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            when (selectedTab) {
-                0 -> RemoteScreen(
-                    state = state,
-                    onDpad = viewModel::sendDpad,
-                    onNavigateTv = viewModel::navigateTv,
-                    onSendText = { viewModel.sendText(it, submit = true) },
-                    onPlayback = { action -> viewModel.playback(action) },
-                )
-                1 -> PlayerScreen(
-                    state = state,
-                    onPlayback = viewModel::playback,
-                    onSleepTimer = viewModel::startSleepTimer,
-                )
-                2 -> DiscoverScreen(
-                    state = state,
-                    onSearch = viewModel::searchCatalog,
-                    onRefresh = viewModel::loadTrending,
-                    onSelectTitle = viewModel::openTitleSheet,
-                    onDismissSheet = viewModel::closeTitleSheet,
-                    onCastDetail = viewModel::castDetail,
-                    onCastStream = { item, url, season, ep ->
-                        viewModel.castStream(item, url, season, ep)
-                        selectedTab = 1
-                    },
-                )
-                3 -> ConnectScreen(
-                    state = state,
-                    onScan = viewModel::startScan,
-                    onPair = { host, port, pin ->
-                        viewModel.pair(host, port, pin)
-                    },
-                    onDisconnect = viewModel::disconnect,
-                )
+        }
+
+        // Touch lock overlay
+        if (state.touchLocked) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xD9000000))
+                    .clickable(enabled = true, onClick = {}),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Rounded.Lock, null, tint = FmColors.AccentBright, modifier = Modifier.size(48.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("تاچ قفل است", style = MaterialTheme.typography.titleLarge, color = FmColors.TextPrimary)
+                    Spacer(Modifier.height(6.dp))
+                    Text("برای جلوگیری از لمس تصادفی روی مبل", style = MaterialTheme.typography.bodyMedium, color = FmColors.TextMuted)
+                    Spacer(Modifier.height(18.dp))
+                    Button(
+                        onClick = viewModel::toggleTouchLock,
+                        colors = ButtonDefaults.buttonColors(containerColor = FmColors.Accent, contentColor = FmColors.Background),
+                        shape = RoundedCornerShape(14.dp),
+                    ) {
+                        Icon(Icons.Rounded.LockOpen, null)
+                        Spacer(Modifier.size(6.dp))
+                        Text("باز کردن قفل")
+                    }
+                }
             }
         }
     }

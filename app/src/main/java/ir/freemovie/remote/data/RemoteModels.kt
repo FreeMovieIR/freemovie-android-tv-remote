@@ -13,7 +13,7 @@ data class RemotePairResponse(
     val ok: Boolean = false,
     val token: String = "",
     val tvName: String = "FreeMovie TV",
-    val version: String = "1",
+    val version: String = "2",
     val error: String = "",
 )
 
@@ -36,8 +36,16 @@ data class RemoteNavigateRequest(
 
 @Serializable
 data class RemoteTextRequest(
-    val text: String,
+    val text: String = "",
     val submit: Boolean = false,
+    val keyAction: String? = null,
+)
+
+@Serializable
+data class RemoteSubtitleUploadRequest(
+    val name: String,
+    val content: String,
+    val slot: String = "primary",
 )
 
 @Serializable
@@ -46,6 +54,11 @@ data class RemotePlaybackRequest(
     val valueMs: Long? = null,
     val valueFloat: Float? = null,
     val valueInt: Int? = null,
+    val valueStr: String? = null,
+    val subSizeSp: Int? = null,
+    val subColor: String? = null,
+    val subBg: String? = null,
+    val subMargin: Int? = null,
 )
 
 @Serializable
@@ -56,6 +69,70 @@ data class RemoteCastRequest(
     val url: String = "",
     val season: Int? = null,
     val episode: Int? = null,
+)
+
+@Serializable
+data class RemoteBookmarkDto(
+    val id: String = "",
+    val positionMs: Long = 0L,
+    val label: String = "",
+)
+
+@Serializable
+data class RemoteTrackDto(
+    val id: String = "",
+    val label: String = "",
+    val language: String? = null,
+    val selected: Boolean = false,
+)
+
+@Serializable
+data class RemoteQualityDto(
+    val quality: String = "",
+    val url: String = "",
+    val selected: Boolean = false,
+)
+
+@Serializable
+data class RemoteXrayDto(
+    val overview: String = "",
+    val director: String = "",
+    val cast: List<String> = emptyList(),
+    val year: Int? = null,
+    val rating: Double? = null,
+)
+
+@Serializable
+data class RemoteSubStyleDto(
+    val sizeSp: Int = 22,
+    val color: String = "white",
+    val background: String = "semi",
+    val bottomMarginPercent: Int = 8,
+)
+
+@Serializable
+data class RemoteQueueItemDto(
+    val id: String = "",
+    val type: String = "movie",
+    val tmdbId: Int = 0,
+    val title: String = "",
+    val url: String = "",
+    val season: Int? = null,
+    val episode: Int? = null,
+    val posterUrl: String? = null,
+)
+
+@Serializable
+data class RemoteQueueResponse(
+    val ok: Boolean = false,
+    val items: List<RemoteQueueItemDto> = emptyList(),
+)
+
+@Serializable
+data class RemoteQueueModifyRequest(
+    val action: String,
+    val id: String = "",
+    val item: RemoteQueueItemDto? = null,
 )
 
 @Serializable
@@ -76,6 +153,12 @@ data class RemoteNowPlaying(
     val episode: Int? = null,
     val hasPrevEpisode: Boolean = false,
     val hasNextEpisode: Boolean = false,
+    val bookmarks: List<RemoteBookmarkDto> = emptyList(),
+    val audioTracks: List<RemoteTrackDto> = emptyList(),
+    val qualities: List<RemoteQualityDto> = emptyList(),
+    val subStyle: RemoteSubStyleDto = RemoteSubStyleDto(),
+    val xray: RemoteXrayDto = RemoteXrayDto(),
+    val externalSubName: String? = null,
 )
 
 @Serializable
@@ -87,6 +170,8 @@ data class RemoteStateResponse(
     val maxVolume: Int = 15,
     val isMuted: Boolean = false,
     val nowPlaying: RemoteNowPlaying = RemoteNowPlaying(),
+    val queue: List<RemoteQueueItemDto> = emptyList(),
+    val appVersion: String = "0.1.0",
 )
 
 @Serializable
@@ -141,12 +226,14 @@ data class RemoteLinksResponse(
     val error: String = "",
 )
 
+@Serializable
 data class SavedTvConnection(
     val host: String,
     val port: Int,
     val token: String,
     val tvName: String,
 ) {
+    val key: String get() = "$host:$port"
     val baseUrl: String get() = "http://$host:$port"
 }
 
@@ -154,4 +241,10 @@ data class DiscoveredTv(
     val name: String,
     val host: String,
     val port: Int,
+)
+
+data class AppUpdateInfo(
+    val tagName: String,
+    val downloadUrl: String,
+    val repoName: String,
 )

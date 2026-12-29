@@ -52,4 +52,55 @@ class RemoteFormattersTest {
         assertNull(RemoteFormatters.parsePairUri("https://example.com"))
         assertNull(RemoteFormatters.parsePairUri("freemovie://pair?host=10.0.0.1&pin=12"))
     }
+
+    @Test
+    fun `update checker compares semantic versions`() {
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.isNewerVersion("0.1.0", "v0.2.0"))
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.isNewerVersion("0.1.9", "0.2.0"))
+        assertFalse(ir.freemovie.remote.data.UpdateChecker.isNewerVersion("0.2.0", "v0.2.0"))
+        assertFalse(ir.freemovie.remote.data.UpdateChecker.isNewerVersion("1.0.0", "v0.9.9"))
+    }
+
+    @Test
+    fun `update checker enforces weekly cadence and snooze`() {
+        val now = 1_700_000_000_000L
+        val week = ir.freemovie.remote.data.UpdateChecker.WEEK_MS
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.shouldCheckNow(0L, now))
+        assertFalse(ir.freemovie.remote.data.UpdateChecker.shouldCheckNow(now - (week - 1L), now))
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.shouldCheckNow(now - week, now))
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.shouldCheckNow(now - 1_000L, now, force = true))
+
+        assertFalse(ir.freemovie.remote.data.UpdateChecker.shouldShowPrompt("0.2.0", "v0.3.0", now - 10_000L, now))
+        assertTrue(ir.freemovie.remote.data.UpdateChecker.shouldShowPrompt("0.2.0", "v0.3.0", now - week, now))
+        assertEquals("FreeMovieIR/freemovie-tv", ir.freemovie.remote.data.UpdateChecker.TV_REPO)
+    }
+
+    @Test
+    fun `update checker parses release json and prefers apk asset`() {
+        val raw = """
+            {
+              "tag_name": "v0.3.0",
+              "html_url": "https://github.com/FreeMovieIR/freemovie-android-tv-remote/releases/tag/v0.3.0",
+              "prerelease": false,
+              "draft": false,
+              "assets": [
+                {"name": "app-release.apk", "browser_download_url": "https://example.com/remote.apk"}
+              ]
+            }
+        """.trimIndent()
+        val info = ir.freemovie.remote.data.UpdateChecker.parseReleaseJson(
+            raw,
+            ir.freemovie.remote.data.UpdateChecker.REMOTE_REPO,
+            "0.2.0",
+        )
+        assertEquals("v0.3.0", info?.tagName)
+        assertEquals("https://example.com/remote.apk", info?.downloadUrl)
+        assertNull(
+            ir.freemovie.remote.data.UpdateChecker.parseReleaseJson(
+                raw.replace("\"prerelease\": false", "\"prerelease\": true"),
+                ir.freemovie.remote.data.UpdateChecker.REMOTE_REPO,
+                "0.2.0",
+            ),
+        )
+    }
 }

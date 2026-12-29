@@ -24,8 +24,8 @@ class RemoteClient {
 
     private val client = OkHttpClient.Builder()
         .connectTimeout(4, TimeUnit.SECONDS)
-        .readTimeout(10, TimeUnit.SECONDS)
-        .writeTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(12, TimeUnit.SECONDS)
+        .writeTimeout(10, TimeUnit.SECONDS)
         .build()
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
@@ -51,8 +51,23 @@ class RemoteClient {
             json.decodeFromString(it)
         }
 
-    suspend fun sendText(conn: SavedTvConnection, text: String, submit: Boolean = true): ApiResult<RemoteOkResponse> =
-        post(conn.baseUrl, "/api/v1/text", conn.token, json.encodeToString(RemoteTextRequest(text, submit))) {
+    suspend fun sendText(
+        conn: SavedTvConnection,
+        text: String,
+        submit: Boolean = true,
+        keyAction: String? = null,
+    ): ApiResult<RemoteOkResponse> =
+        post(conn.baseUrl, "/api/v1/text", conn.token, json.encodeToString(RemoteTextRequest(text, submit, keyAction))) {
+            json.decodeFromString(it)
+        }
+
+    suspend fun uploadSubtitle(
+        conn: SavedTvConnection,
+        name: String,
+        content: String,
+        slot: String = "primary",
+    ): ApiResult<RemoteOkResponse> =
+        post(conn.baseUrl, "/api/v1/subtitle", conn.token, json.encodeToString(RemoteSubtitleUploadRequest(name, content, slot))) {
             json.decodeFromString(it)
         }
 
@@ -66,6 +81,11 @@ class RemoteClient {
             json.decodeFromString(it)
         }
 
+    suspend fun modifyQueue(conn: SavedTvConnection, req: RemoteQueueModifyRequest): ApiResult<RemoteQueueResponse> =
+        post(conn.baseUrl, "/api/v1/queue", conn.token, json.encodeToString(req)) {
+            json.decodeFromString(it)
+        }
+
     suspend fun fetchTrending(conn: SavedTvConnection): ApiResult<RemoteCatalogResponse> =
         get(conn.baseUrl, "/api/v1/catalog/trending", conn.token) { json.decodeFromString(it) }
 
@@ -76,6 +96,11 @@ class RemoteClient {
 
     suspend fun fetchLinks(conn: SavedTvConnection, type: String, tmdbId: Int): ApiResult<RemoteLinksResponse> =
         get(conn.baseUrl, "/api/v1/catalog/links?type=$type&tmdbId=$tmdbId", conn.token) { json.decodeFromString(it) }
+
+    suspend fun fetchRawUrl(url: String): ApiResult<String> = withContext(Dispatchers.IO) {
+        val req = Request.Builder().url(url).get().build()
+        execute(req) { it }
+    }
 
     private suspend fun <T> get(
         baseUrl: String,

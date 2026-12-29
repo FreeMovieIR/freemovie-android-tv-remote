@@ -17,6 +17,7 @@ import ir.freemovie.remote.R
 
 object FmColors {
     val Background = Color(0xFF020617)
+    val OledBlack = Color(0xFF000000)
     val SurfaceDeep = Color(0xFF0F172A)
     val Surface = Color(0xFF1E293B)
     val Border = Color(0xFF334155)
@@ -36,21 +37,6 @@ val VazirmatnFontFamily = FontFamily(
     Font(R.font.vazirmatn_bold, FontWeight.Bold),
 )
 
-private val DarkScheme = darkColorScheme(
-    primary = FmColors.Accent,
-    onPrimary = FmColors.Background,
-    secondary = FmColors.AccentBright,
-    onSecondary = FmColors.Background,
-    background = FmColors.Background,
-    onBackground = FmColors.TextPrimary,
-    surface = FmColors.Surface,
-    onSurface = FmColors.TextPrimary,
-    surfaceVariant = FmColors.SurfaceDeep,
-    onSurfaceVariant = FmColors.TextMuted,
-    outline = FmColors.Border,
-    error = FmColors.Danger,
-)
-
 private val AppTypography = Typography(
     headlineSmall = TextStyle(fontFamily = VazirmatnFontFamily, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 28.sp),
     titleLarge = TextStyle(fontFamily = VazirmatnFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, lineHeight = 26.sp),
@@ -62,10 +48,30 @@ private val AppTypography = Typography(
 )
 
 @Composable
-fun FreeMovieRemoteTheme(content: @Composable () -> Unit) {
+fun FreeMovieRemoteTheme(
+    oledMode: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val bg = if (oledMode) FmColors.OledBlack else FmColors.Background
+    val surfaceDeep = if (oledMode) Color(0xFF0A0A0A) else FmColors.SurfaceDeep
+    val surface = if (oledMode) Color(0xFF141414) else FmColors.Surface
+    val scheme = darkColorScheme(
+        primary = FmColors.Accent,
+        onPrimary = bg,
+        secondary = FmColors.AccentBright,
+        onSecondary = bg,
+        background = bg,
+        onBackground = FmColors.TextPrimary,
+        surface = surface,
+        onSurface = FmColors.TextPrimary,
+        surfaceVariant = surfaceDeep,
+        onSurfaceVariant = FmColors.TextMuted,
+        outline = FmColors.Border,
+        error = FmColors.Danger,
+    )
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         MaterialTheme(
-            colorScheme = DarkScheme,
+            colorScheme = scheme,
             typography = AppTypography,
             content = content,
         )
