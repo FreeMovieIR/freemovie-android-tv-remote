@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer D-pad ring -->
+    <path
+        android:pathData="M54,32 A25,25 0 1,1 53.99,32 Z"
+        android:strokeWidth="3.2"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <!-- Wireless arcs above -->
+    <path
+        android:pathData="M47,26.5 A11,11 0 0,1 61,26.5"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M42.5,22 A17,17 0 0,1 65.5,22"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <!-- Center play triangle -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50,49 L62,57 L50,65 Z" />
+    <!-- Four directional pips -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,37 L57,41 L51,41 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M54,77 L57,73 L51,73 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M34,57 L38,54 L38,60 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M74,57 L70,54 L70,60 Z" />
+</vector>
