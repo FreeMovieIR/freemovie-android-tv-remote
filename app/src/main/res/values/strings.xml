@@ -1,0 +1,94 @@
+<resources>
+    <string name="app_name">ریموت فیری مووی</string>
+
+    <!-- Tabs -->
+    <string name="tab_remote">ریموت</string>
+    <string name="tab_player">پخش‌کننده</string>
+    <string name="tab_discover">کاوش</string>
+    <string name="tab_connect">اتصال</string>
+
+    <!-- Status -->
+    <string name="status_connected">متصل به %1$s</string>
+    <string name="status_disconnected">متصل نیست</string>
+    <string name="status_go_connect">اتصال</string>
+
+    <!-- Remote -->
+    <string name="remote_mode_dpad">کلیدی</string>
+    <string name="remote_mode_touch">تاچ‌پد</string>
+    <string name="remote_touch_hint">بکشید برای جابه‌جایی · ضربه برای تایید</string>
+    <string name="remote_back">بازگشت</string>
+    <string name="remote_home">خانه</string>
+    <string name="remote_menu">منو</string>
+    <string name="remote_shortcuts">میانبرهای سریع</string>
+    <string name="remote_shortcut_search">جستجو</string>
+    <string name="remote_shortcut_library">لیست من</string>
+    <string name="remote_shortcut_downloads">دانلودها</string>
+    <string name="remote_shortcut_roulette">چی ببینم؟</string>
+    <string name="remote_shortcut_passport">سینماپاس</string>
+    <string name="remote_shortcut_settings">تنظیمات</string>
+    <string name="remote_keyboard_title">تایپ سریع روی تلویزیون</string>
+    <string name="remote_keyboard_hint">نام فیلم یا سریال (فارسی یا انگلیسی)</string>
+    <string name="remote_keyboard_send">ارسال</string>
+    <string name="remote_volume">صدا</string>
+    <string name="remote_mute">بی‌صدا</string>
+
+    <!-- Player -->
+    <string name="player_nothing_playing">فعلاً ویدیویی در حال پخش نیست</string>
+    <string name="player_nothing_hint">از تب «کاوش» یک فیلم یا سریال انتخاب کنید تا روی تلویزیون پخش شود.</string>
+    <string name="player_skip_intro">رد کردن تیتراژ (+۸۵ ثانیه)</string>
+    <string name="player_stop">توقف کامل</string>
+    <string name="player_volume_title">کنترل صدا</string>
+    <string name="player_speed_title">سرعت پخش</string>
+    <string name="player_tools_title">امکانات کاربردی</string>
+    <string name="player_sub_toggle">زیرنویس</string>
+    <string name="player_sub_delay">تاخیر زیرنویس</string>
+    <string name="player_aspect">نسبت تصویر</string>
+    <string name="player_bookmark">نشانک</string>
+    <string name="player_xray">اکس‌ری</string>
+    <string name="player_prev_ep">قسمت قبل</string>
+    <string name="player_next_ep">قسمت بعد</string>
+    <string name="player_sleep_title">تایمر خواب</string>
+    <string name="player_sleep_off">خاموش</string>
+    <string name="player_sleep_active">توقف خودکار تا %1$s</string>
+    <string name="player_on">روشن</string>
+    <string name="player_off">خاموش</string>
+
+    <!-- Discover -->
+    <string name="discover_title">انتخاب فیلم و پخش روی تلویزیون</string>
+    <string name="discover_search_hint">جستجوی فیلم یا سریال…</string>
+    <string name="discover_search_btn">جستجو</string>
+    <string name="discover_trending">ترند امروز</string>
+    <string name="discover_empty">عنوانی پیدا نشد</string>
+    <string name="discover_connect_first">برای دیدن کاتالوگ و پخش روی تلویزیون، ابتدا به تلویزیون متصل شوید.</string>
+    <string name="discover_open_on_tv">باز کردن صفحه در تلویزیون</string>
+    <string name="discover_play_on_tv">پخش روی تلویزیون</string>
+    <string name="discover_loading_links">در حال دریافت لینک‌ها…</string>
+    <string name="discover_no_links">لینک مستقیمی یافت نشد — می‌توانید صفحه را روی تلویزیون باز کنید.</string>
+    <string name="discover_cast_sent">دستور پخش به تلویزیون ارسال شد</string>
+    <string name="discover_type_movie">فیلم</string>
+    <string name="discover_type_tv">سریال</string>
+    <string name="discover_season">فصل %1$d</string>
+    <string name="discover_episode">قسمت %1$d</string>
+    <string name="discover_close">بستن</string>
+
+    <!-- Connect -->
+    <string name="connect_title">اتصال به فیری مووی تی‌وی</string>
+    <string name="connect_subtitle">گوشی و تلویزیون باید به یک شبکه Wi-Fi متصل باشند.</string>
+    <string name="connect_scan">جستجوی خودکار تلویزیون</string>
+    <string name="connect_scanning">در حال جستجو در شبکه محلی…</string>
+    <string name="connect_discovered">تلویزیون‌های پیدا‌شده</string>
+    <string name="connect_manual">اتصال دستی با IP</string>
+    <string name="connect_ip_hint">آدرس IP (مثلاً 192.168.1.25)</string>
+    <string name="connect_port_hint">پورت (پیش‌فرض 8765)</string>
+    <string name="connect_pin_hint">کد ۶ رقمی روی تلویزیون</string>
+    <string name="connect_pair_btn">اتصال و ذخیره</string>
+    <string name="connect_pairing">در حال اتصال…</string>
+    <string name="connect_disconnect">قطع اتصال</string>
+    <string name="connect_error_pin">کد ۶ رقمی نادرست است</string>
+    <string name="connect_error_network">ارتباط با تلویزیون برقرار نشد</string>
+    <string name="connect_error_input">آدرس و کد ۶ رقمی را کامل وارد کنید</string>
+    <string name="connect_help">در تلویزیون وارد تنظیمات ← ریموت گوشی شوید تا IP، کد ۶ رقمی و QR کد نمایش داده شود.</string>
+    <string name="connect_scan_qr">اسکن QR کد تلویزیون</string>
+    <string name="connect_qr_invalid">کد QR معتبر نیست</string>
+    <string name="connect_active_device">دستگاه متصل فعلی</string>
+</resources>
