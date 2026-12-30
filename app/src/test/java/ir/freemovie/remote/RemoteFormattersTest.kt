@@ -103,4 +103,35 @@ class RemoteFormattersTest {
             ),
         )
     }
+
+    @Test
+    fun `remote mode parses persisted key with simple fallback`() {
+        assertEquals(RemoteMode.SIMPLE, RemoteMode.fromKey(null))
+        assertEquals(RemoteMode.SIMPLE, RemoteMode.fromKey("unknown"))
+        assertEquals(RemoteMode.SIMPLE, RemoteMode.fromKey("simple"))
+        assertEquals(RemoteMode.ADVANCED, RemoteMode.fromKey("advanced"))
+    }
+
+    @Test
+    fun `playback speed cycles cleanly through presets`() {
+        assertEquals(1.0f, RemoteFormatters.nextPlaybackSpeed(0.75f))
+        assertEquals(1.25f, RemoteFormatters.nextPlaybackSpeed(1.0f))
+        assertEquals(1.5f, RemoteFormatters.nextPlaybackSpeed(1.25f))
+        assertEquals(2.0f, RemoteFormatters.nextPlaybackSpeed(1.5f))
+        assertEquals(0.75f, RemoteFormatters.nextPlaybackSpeed(2.0f))
+        assertEquals(1.0f, RemoteFormatters.nextPlaybackSpeed(3.0f))
+        assertEquals("1x", RemoteFormatters.formatSpeedLabel(1.0f))
+        assertEquals("1.25x", RemoteFormatters.formatSpeedLabel(1.25f))
+        assertEquals("2x", RemoteFormatters.formatSpeedLabel(2.0f))
+    }
+
+    @Test
+    fun `routeLabel returns Persian labels for TV routes`() {
+        assertEquals("جستجو", RemoteFormatters.routeLabel("search"))
+        assertEquals("لیست من", RemoteFormatters.routeLabel("library"))
+        assertEquals("دانلودها", RemoteFormatters.routeLabel("downloads"))
+        assertEquals("چی ببینم؟", RemoteFormatters.routeLabel("roulette"))
+        assertEquals("صفحه اصلی", RemoteFormatters.routeLabel("home"))
+        assertEquals("صفحه اصلی", RemoteFormatters.routeLabel("something_else"))
+    }
 }

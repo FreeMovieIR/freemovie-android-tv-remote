@@ -28,6 +28,14 @@ class RemoteClient {
         .writeTimeout(10, TimeUnit.SECONDS)
         .build()
 
+    // Fast probe client so a disconnected/closed TV is detected quickly instead of hanging 12s.
+    private val probeClient = client.newBuilder()
+        .connectTimeout(2500, TimeUnit.MILLISECONDS)
+        .readTimeout(3500, TimeUnit.MILLISECONDS)
+        .writeTimeout(2500, TimeUnit.MILLISECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
+
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
     suspend fun pair(host: String, port: Int, pin: String, deviceName: String): ApiResult<RemotePairResponse> =
@@ -39,7 +47,10 @@ class RemoteClient {
         ) { json.decodeFromString(it) }
 
     suspend fun fetchState(conn: SavedTvConnection): ApiResult<RemoteStateResponse> =
-        get(conn.baseUrl, "/api/v1/state", conn.token) { json.decodeFromString(it) }
+        get(conn.baseUrl, "/api/v1/state", conn.token, httpClient = probeClient) { json.decodeFromString(it) }
+
+    suspend fun checkHealth(conn: SavedTvConnection): ApiResult<RemoteOkResponse> =
+        get(conn.baseUrl, "/api/v1/health", conn.token, httpClient = probeClient) { json.decodeFromString(it) }
 
     suspend fun sendDpad(conn: SavedTvConnection, key: String): ApiResult<RemoteOkResponse> =
         post(conn.baseUrl, "/api/v1/dpad", conn.token, json.encodeToString(RemoteDpadRequest(key))) {
@@ -106,11 +117,12 @@ class RemoteClient {
         baseUrl: String,
         path: String,
         token: String?,
+        httpClient: OkHttpClient = client,
         parser: (String) -> T,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         val reqBuilder = Request.Builder().url("$baseUrl$path").get()
         if (!token.isNullOrBlank()) reqBuilder.header("X-FM-Token", token)
-        execute(reqBuilder.build(), parser)
+        execute(reqBuilder.build(), httpClient, parser)
     }
 
     private suspend fun <T> post(
@@ -118,18 +130,23 @@ class RemoteClient {
         path: String,
         token: String?,
         bodyJson: String,
+        httpClient: OkHttpClient = client,
         parser: (String) -> T,
     ): ApiResult<T> = withContext(Dispatchers.IO) {
         val reqBuilder = Request.Builder()
             .url("$baseUrl$path")
             .post(bodyJson.toRequestBody(jsonMediaType))
         if (!token.isNullOrBlank()) reqBuilder.header("X-FM-Token", token)
-        execute(reqBuilder.build(), parser)
+        execute(reqBuilder.build(), httpClient, parser)
     }
 
-    private fun <T> execute(request: Request, parser: (String) -> T): ApiResult<T> {
+    private fun <T> execute(
+        request: Request,
+        httpClient: OkHttpClient = client,
+        parser: (String) -> T,
+    ): ApiResult<T> {
         return try {
-            client.newCall(request).execute().use { resp ->
+            httpClient.newCall(request).execute().use { resp ->
                 val text = resp.body?.string().orEmpty()
                 if (!resp.isSuccessful) {
                     ApiResult.Failure(resp.code, text.ifBlank { "HTTP ${resp.code}" })

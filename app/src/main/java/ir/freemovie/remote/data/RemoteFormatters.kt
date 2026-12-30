@@ -46,6 +46,32 @@ object RemoteFormatters {
         else -> "تناسب اصلی"
     }
 
+    fun nextPlaybackSpeed(current: Float): Float {
+        val steps = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+        val idx = steps.indexOfFirst { kotlin.math.abs(it - current) < 0.05f }
+        return if (idx < 0) 1.0f else steps[(idx + 1) % steps.size]
+    }
+
+    fun routeLabel(route: String): String = when (route.lowercase()) {
+        "search" -> "جستجو"
+        "library" -> "لیست من"
+        "downloads" -> "دانلودها"
+        "roulette" -> "چی ببینم؟"
+        "passport" -> "سینماپاس"
+        "settings" -> "تنظیمات"
+        "detail" -> "جزئیات"
+        "player" -> "پخش‌کننده"
+        else -> "صفحه اصلی"
+    }
+
+    fun formatSpeedLabel(speed: Float): String {
+        val rounded = (speed * 100f).toInt() / 100f
+        return when {
+            rounded == rounded.toInt().toFloat() -> "${rounded.toInt()}x"
+            else -> "${rounded}x"
+        }
+    }
+
     fun detectSwipeDirection(dx: Float, dy: Float, thresholdPx: Float = 90f): String? {
         val absX = kotlin.math.abs(dx)
         val absY = kotlin.math.abs(dy)

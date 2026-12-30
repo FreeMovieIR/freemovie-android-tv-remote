@@ -6,6 +6,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.freemovie.remote.data.ApiResult
 import ir.freemovie.remote.data.AppUpdateInfo
+import ir.freemovie.remote.data.ConnectionEvent
+import ir.freemovie.remote.data.ConnectionMonitor
+import ir.freemovie.remote.data.ConnectionStatus
 import ir.freemovie.remote.data.DiscoveredTv
 import ir.freemovie.remote.data.PrivateListeningEngine
 import ir.freemovie.remote.data.RemoteCastRequest
@@ -23,6 +26,7 @@ import ir.freemovie.remote.data.TvDiscovery
 import ir.freemovie.remote.data.UpdateChecker
 import ir.freemovie.remote.widget.FreeMovieRemoteWidget
 import ir.freemovie.remote.widget.RemoteNotificationHelper
+import ir.freemovie.remote.widget.WidgetEngine
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,10 +35,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+enum class RemoteMode(val key: String) {
+    SIMPLE(RemoteStorage.MODE_SIMPLE),
+    ADVANCED(RemoteStorage.MODE_ADVANCED),
+    ;
+
+    companion object {
+        fun fromKey(raw: String?): RemoteMode =
+            if (raw == ADVANCED.key) ADVANCED else SIMPLE
+    }
+}
+
 data class RemoteUiState(
     val connection: SavedTvConnection? = null,
     val savedConnections: List<SavedTvConnection> = emptyList(),
+    val connectionStatus: ConnectionStatus = ConnectionStatus.UNPAIRED,
     val connectedOnline: Boolean = false,
+    val lastSeenOnlineAtMs: Long = 0L,
     val tvState: RemoteStateResponse = RemoteStateResponse(),
     val discoveredTvs: List<DiscoveredTv> = emptyList(),
     val scanning: Boolean = false,
@@ -51,6 +68,7 @@ data class RemoteUiState(
     val privateListeningActive: Boolean = false,
     val oledMode: Boolean = false,
     val hardwareVolumeEnabled: Boolean = true,
+    val remoteMode: RemoteMode = RemoteMode.SIMPLE,
     val touchLocked: Boolean = false,
     val remoteUpdate: AppUpdateInfo? = null,
     val tvUpdate: AppUpdateInfo? = null,
@@ -64,17 +82,22 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     private val privateAudio = PrivateListeningEngine()
 
     private val _uiState = MutableStateFlow(
-        RemoteUiState(
-            connection = storage.loadConnection(),
-            savedConnections = storage.loadSavedConnections(),
-            oledMode = storage.oledMode,
-            hardwareVolumeEnabled = storage.hardwareVolumeEnabled,
-        ),
+        storage.loadConnection().let { saved ->
+            RemoteUiState(
+                connection = saved,
+                savedConnections = storage.loadSavedConnections(),
+                connectionStatus = if (saved != null) ConnectionStatus.CHECKING else ConnectionStatus.UNPAIRED,
+                oledMode = storage.oledMode,
+                hardwareVolumeEnabled = storage.hardwareVolumeEnabled,
+                remoteMode = RemoteMode.fromKey(storage.remoteModeKey),
+            )
+        },
     )
     val uiState: StateFlow<RemoteUiState> = _uiState.asStateFlow()
 
     private var pollJob: Job? = null
     private var sleepJob: Job? = null
+    private var consecutiveFailures: Int = 0
 
     init {
         viewModelScope.launch {
@@ -177,6 +200,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value = _uiState.value.copy(touchLocked = !_uiState.value.touchLocked)
     }
 
+    fun setRemoteMode(mode: RemoteMode) {
+        if (_uiState.value.remoteMode == mode) return
+        storage.remoteModeKey = mode.key
+        _uiState.value = _uiState.value.copy(remoteMode = mode)
+    }
+
     fun pair(rawHost: String, rawPort: String, rawPin: String) {
         val host = RemoteFormatters.normalizeHost(rawHost)
         val port = RemoteFormatters.parsePort(rawPort)
@@ -200,10 +229,14 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
                         )
                         storage.saveConnection(conn)
                         discovery.stopScan()
+                        consecutiveFailures = 0
+                        RemoteNotificationHelper.clearDisconnected(getApplication())
                         _uiState.value = _uiState.value.copy(
                             connection = conn,
                             savedConnections = storage.loadSavedConnections(),
+                            connectionStatus = ConnectionStatus.ONLINE,
                             connectedOnline = true,
+                            lastSeenOnlineAtMs = System.currentTimeMillis(),
                             pairingBusy = false,
                             connectError = null,
                             toastMessage = "متصل شد به ${conn.tvName}",
@@ -227,9 +260,15 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     fun switchTv(key: String) {
         val conn = storage.setActiveConnection(key) ?: return
         stopPrivateListening()
+        consecutiveFailures = 0
+        RemoteNotificationHelper.clear(getApplication())
+        WidgetEngine.pushOfflineAll(getApplication(), conn.tvName)
         _uiState.value = _uiState.value.copy(
             connection = conn,
             savedConnections = storage.loadSavedConnections(),
+            connectionStatus = ConnectionStatus.CHECKING,
+            connectedOnline = false,
+            tvState = RemoteStateResponse(),
             toastMessage = "سوئیچ به ${conn.tvName}",
         )
         startPolling()
@@ -239,27 +278,53 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     fun removeSavedTv(key: String) {
         storage.removeConnection(key)
         val next = storage.loadConnection()
+        consecutiveFailures = 0
+        RemoteNotificationHelper.clear(getApplication())
         _uiState.value = _uiState.value.copy(
             connection = next,
             savedConnections = storage.loadSavedConnections(),
+            connectionStatus = if (next != null) ConnectionStatus.CHECKING else ConnectionStatus.UNPAIRED,
             connectedOnline = false,
+            tvState = RemoteStateResponse(),
         )
-        if (next != null) startPolling() else pollJob?.cancel()
+        if (next != null) {
+            WidgetEngine.pushOfflineAll(getApplication(), next.tvName)
+            startPolling()
+        } else {
+            pollJob?.cancel()
+            FreeMovieRemoteWidget.updateAll(getApplication())
+        }
     }
 
     fun disconnect() {
         pollJob?.cancel()
         sleepJob?.cancel()
         stopPrivateListening()
+        consecutiveFailures = 0
         storage.clearActiveConnection()
         RemoteNotificationHelper.clear(getApplication())
         _uiState.value = _uiState.value.copy(
             connection = null,
+            connectionStatus = ConnectionStatus.UNPAIRED,
             connectedOnline = false,
+            tvState = RemoteStateResponse(),
             savedConnections = storage.loadSavedConnections(),
         )
         FreeMovieRemoteWidget.updateAll(getApplication())
         discovery.startScan()
+    }
+
+    fun recheckConnectionNow() {
+        val conn = _uiState.value.connection ?: return
+        if (_uiState.value.connectionStatus != ConnectionStatus.ONLINE) {
+            _uiState.value = _uiState.value.copy(connectionStatus = ConnectionStatus.CHECKING)
+        }
+        viewModelScope.launch {
+            refreshStateOnce(conn)
+        }
+        if (pollJob?.isActive != true) {
+            startPolling()
+        }
     }
 
     fun sendDpad(key: String) {
@@ -487,7 +552,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
             while (isActive) {
                 val conn = _uiState.value.connection ?: break
                 refreshStateOnce(conn)
-                delay(1500L)
+                delay(ConnectionMonitor.pollIntervalMs(_uiState.value.connectionStatus))
             }
         }
     }
@@ -495,7 +560,20 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     private suspend fun refreshStateOnce(conn: SavedTvConnection) {
         when (val res = client.fetchState(conn)) {
             is ApiResult.Success -> {
-                _uiState.value = _uiState.value.copy(connectedOnline = true, tvState = res.data)
+                if (_uiState.value.connection?.key != conn.key) return
+                val transition = ConnectionMonitor.onSuccess(_uiState.value.connectionStatus)
+                consecutiveFailures = transition.consecutiveFailures
+                val reconnected = transition.event == ConnectionEvent.RECONNECTED
+                _uiState.value = _uiState.value.copy(
+                    connectionStatus = transition.status,
+                    connectedOnline = true,
+                    lastSeenOnlineAtMs = System.currentTimeMillis(),
+                    tvState = res.data,
+                    toastMessage = if (reconnected) "اتصال به ${conn.tvName} دوباره برقرار شد" else _uiState.value.toastMessage,
+                )
+                if (reconnected) {
+                    RemoteNotificationHelper.clearDisconnected(getApplication())
+                }
                 FreeMovieRemoteWidget.pushState(getApplication(), res.data, online = true)
                 RemoteNotificationHelper.update(getApplication(), res.data)
                 if (_uiState.value.privateListeningActive) {
@@ -508,25 +586,52 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
                 }
             }
             is ApiResult.Failure -> {
-                if (res.code == 401) {
-                    handleAuthFailure(res)
-                } else {
-                    _uiState.value = _uiState.value.copy(connectedOnline = false)
-                }
+                if (_uiState.value.connection?.key != conn.key) return
+                handleAuthFailure(res)
             }
         }
     }
 
     private fun handleAuthFailure(res: ApiResult<*>) {
-        if (res is ApiResult.Failure && res.code == 401) {
+        if (res !is ApiResult.Failure) return
+        val conn = _uiState.value.connection ?: return
+        val transition = ConnectionMonitor.onFailure(
+            current = _uiState.value.connectionStatus,
+            httpCode = res.code,
+            previousFailures = consecutiveFailures,
+        )
+        consecutiveFailures = transition.consecutiveFailures
+
+        if (transition.event == ConnectionEvent.AUTH_EXPIRED) {
             storage.clearActiveConnection()
             pollJob?.cancel()
             stopPrivateListening()
+            RemoteNotificationHelper.clear(getApplication())
+            RemoteNotificationHelper.showDisconnected(getApplication(), conn.tvName, authExpired = true)
+            FreeMovieRemoteWidget.updateAll(getApplication())
             _uiState.value = _uiState.value.copy(
                 connection = null,
+                connectionStatus = ConnectionStatus.UNPAIRED,
                 connectedOnline = false,
                 connectError = "نیاز به اتصال مجدد با کد جدید",
+                toastMessage = "اتصال منقضی شد. دوباره با کد جدید متصل شوید",
             )
+            return
+        }
+
+        // Any network/server failure immediately reflects offline state everywhere.
+        stopPrivateListening()
+        WidgetEngine.pushOfflineAll(getApplication(), conn.tvName)
+        RemoteNotificationHelper.clearPlayback(getApplication())
+
+        val lostNow = transition.event == ConnectionEvent.DISCONNECTED
+        _uiState.value = _uiState.value.copy(
+            connectionStatus = transition.status,
+            connectedOnline = false,
+            toastMessage = if (lostNow) "اتصال به ${conn.tvName} قطع شد" else _uiState.value.toastMessage,
+        )
+        if (lostNow) {
+            RemoteNotificationHelper.showDisconnected(getApplication(), conn.tvName, authExpired = false)
         }
     }
 

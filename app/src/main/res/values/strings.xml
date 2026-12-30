@@ -9,16 +9,31 @@
 
     <!-- Status -->
     <string name="status_connected">متصل به %1$s</string>
+    <string name="status_online">آنلاین</string>
+    <string name="status_checking">در حال بررسی اتصال…</string>
+    <string name="status_offline">اتصال قطع شد</string>
     <string name="status_disconnected">متصل نیست</string>
     <string name="status_go_connect">اتصال</string>
+    <string name="status_retry">بررسی مجدد</string>
+    <string name="status_disconnected_banner">اتصال به %1$s قطع شده است</string>
 
     <!-- Remote -->
+    <string name="remote_layout_simple">ساده</string>
+    <string name="remote_layout_advanced">پیشرفته</string>
     <string name="remote_mode_dpad">کلیدی</string>
     <string name="remote_mode_touch">تاچ‌پد</string>
     <string name="remote_touch_hint">بکشید برای جابه‌جایی · ضربه برای تایید</string>
     <string name="remote_back">بازگشت</string>
     <string name="remote_home">خانه</string>
     <string name="remote_menu">منو</string>
+    <string name="remote_keyboard_short">تایپ</string>
+    <string name="remote_skip_short">رد تیتراژ</string>
+    <string name="remote_aspect_short">نسبت</string>
+    <string name="remote_headphone_short">هدفون</string>
+    <string name="remote_stop_short">توقف</string>
+    <string name="remote_ep_label">قسمت</string>
+    <string name="remote_ready_to_play">آماده پخش</string>
+    <string name="remote_discover_short">کاوش</string>
     <string name="remote_shortcuts">میانبرهای سریع</string>
     <string name="remote_shortcut_search">جستجو</string>
     <string name="remote_shortcut_library">لیست من</string>

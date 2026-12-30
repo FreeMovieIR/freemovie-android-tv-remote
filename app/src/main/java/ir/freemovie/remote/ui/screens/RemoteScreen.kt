@@ -42,7 +42,10 @@ import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TouchApp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,7 +74,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import ir.freemovie.remote.R
 import ir.freemovie.remote.RemoteUiState
 import ir.freemovie.remote.data.RemoteFormatters
@@ -86,6 +92,7 @@ fun RemoteScreen(
     onSendText: (String) -> Unit,
     onKeyAction: (String) -> Unit,
     onPlayback: (String) -> Unit,
+    onSwitchToAdvanced: () -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     var touchpadMode by remember { mutableStateOf(false) }
@@ -114,33 +121,106 @@ fun RemoteScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        // Mode switch (D-Pad vs Touchpad)
+        // Compact live now-playing strip (only visible when playing)
+        val np = state.tvState.nowPlaying
+        if (np.active) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = FmColors.Surface,
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (np.isPlaying) FmColors.Success else FmColors.Accent),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = np.title.ifBlank { "در حال پخش" },
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = FmColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = "${RemoteFormatters.formatDuration(np.positionMs)} / ${RemoteFormatters.formatDuration(np.durationMs)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = FmColors.TextMuted,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(FmColors.Accent)
+                            .clickable {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onPlayback("toggle")
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (np.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            contentDescription = "پخش یا مکث",
+                            tint = FmColors.Background,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Mode switch (D-Pad vs Touchpad) + quick switch to Advanced
         Row(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(
-                selected = !touchpadMode,
-                onClick = { touchpadMode = false },
-                label = { Text(stringResource(R.string.remote_mode_dpad)) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = FmColors.Accent,
-                    selectedLabelColor = FmColors.Background,
-                    containerColor = FmColors.Surface,
-                    labelColor = FmColors.TextPrimary,
-                ),
-            )
-            FilterChip(
-                selected = touchpadMode,
-                onClick = { touchpadMode = true },
-                label = { Text(stringResource(R.string.remote_mode_touch)) },
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = FmColors.Accent,
-                    selectedLabelColor = FmColors.Background,
-                    containerColor = FmColors.Surface,
-                    labelColor = FmColors.TextPrimary,
-                ),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilterChip(
+                    selected = !touchpadMode,
+                    onClick = { touchpadMode = false },
+                    label = { Text(stringResource(R.string.remote_mode_dpad)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = FmColors.Accent,
+                        selectedLabelColor = FmColors.Background,
+                        containerColor = FmColors.Surface,
+                        labelColor = FmColors.TextPrimary,
+                    ),
+                )
+                FilterChip(
+                    selected = touchpadMode,
+                    onClick = { touchpadMode = true },
+                    label = { Text(stringResource(R.string.remote_mode_touch)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = FmColors.Accent,
+                        selectedLabelColor = FmColors.Background,
+                        containerColor = FmColors.Surface,
+                        labelColor = FmColors.TextPrimary,
+                    ),
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = onSwitchToAdvanced,
+                    leadingIcon = { Icon(Icons.Rounded.Tune, null, tint = FmColors.AccentBright, modifier = Modifier.size(16.dp)) },
+                    label = { Text(stringResource(R.string.remote_layout_advanced)) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = FmColors.SurfaceDeep,
+                        labelColor = FmColors.AccentBright,
+                    ),
+                )
+            }
         }
 
         // D-Pad or Touchpad
@@ -178,7 +258,9 @@ fun RemoteScreen(
             )
         }
 
-        // Quick volume strip
+        // Quick volume strip with live percentage readout
+        val maxVol = state.tvState.maxVolume.coerceAtLeast(1)
+        val volPct = ((state.tvState.volume.toFloat() / maxVol.toFloat()) * 100f).coerceIn(0f, 100f).roundToInt()
         Surface(
             modifier = Modifier.fillMaxWidth(),
             color = FmColors.Surface,
@@ -187,15 +269,25 @@ fun RemoteScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = stringResource(R.string.remote_volume),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = FmColors.TextPrimary,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.remote_volume),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = FmColors.TextPrimary,
+                    )
+                    Text(
+                        text = if (state.tvState.isMuted) "بی‌صدا" else "$volPct٪",
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
+                        color = if (state.tvState.isMuted) FmColors.Danger else FmColors.AccentBright,
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     IconButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

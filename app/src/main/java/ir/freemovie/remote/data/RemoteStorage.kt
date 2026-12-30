@@ -80,6 +80,10 @@ class RemoteStorage(context: Context) {
         get() = prefs.getBoolean(KEY_HW_VOL, true)
         set(value) = prefs.edit().putBoolean(KEY_HW_VOL, value).apply()
 
+    var remoteModeKey: String
+        get() = prefs.getString(KEY_REMOTE_MODE, MODE_SIMPLE) ?: MODE_SIMPLE
+        set(value) = prefs.edit().putString(KEY_REMOTE_MODE, if (value == MODE_ADVANCED) MODE_ADVANCED else MODE_SIMPLE).apply()
+
     var lastUpdateCheckAtMs: Long
         get() = prefs.getLong(KEY_UPDATE_LAST_CHECK, 0L)
         set(value) = prefs.edit().putLong(KEY_UPDATE_LAST_CHECK, value).apply()
@@ -119,6 +123,9 @@ class RemoteStorage(context: Context) {
         private const val KEY_TV_NAME = "tv_name"
         private const val KEY_OLED = "oled_mode"
         private const val KEY_HW_VOL = "hw_volume_keys"
+        private const val KEY_REMOTE_MODE = "remote_mode"
+        const val MODE_SIMPLE = "simple"
+        const val MODE_ADVANCED = "advanced"
         private const val KEY_UPDATE_LAST_CHECK = "update_last_check_ms"
         private const val KEY_UPDATE_DISMISSED_AT = "update_dismissed_at_ms"
         private const val KEY_CACHE_REMOTE_TAG = "cache_remote_tag"
