@@ -73,7 +73,7 @@
 
     <!-- Connect -->
     <string name="connect_title">اتصال به فیری مووی تی‌وی</string>
-    <string name="connect_subtitle">گوشی و تلویزیون باید به یک شبکه Wi-Fi متصل باشند.</string>
+    <string name="connect_subtitle">اندروید باکس (تلویزیون) و ریموت گوشی باید هر دو به یک شبکه Wi-Fi متصل باشند.</string>
     <string name="connect_scan">جستجوی خودکار تلویزیون</string>
     <string name="connect_scanning">در حال جستجو در شبکه محلی…</string>
     <string name="connect_discovered">تلویزیون‌های پیدا‌شده</string>
@@ -91,4 +91,27 @@
     <string name="connect_scan_qr">اسکن QR کد تلویزیون</string>
     <string name="connect_qr_invalid">کد QR معتبر نیست</string>
     <string name="connect_active_device">دستگاه متصل فعلی</string>
+    <!-- Home-screen widgets -->
+    <string name="widget_pro_label">فیری مووی: پنل پخش کامل (۴×۲)</string>
+    <string name="widget_pro_desc">نمایش عنوان در حال پخش، نوار پیشرفت، پخش/مکث، عقب/جلو ۱۰ ثانیه و کنترل صدا</string>
+    <string name="widget_mini_label">فیری مووی: نوار پخش سریع (۴×۱)</string>
+    <string name="widget_mini_desc">نوار فشرده و سبک برای کنترل سریع پخش و مکث از صفحه اصلی</string>
+    <string name="widget_dpad_label">فیری مووی: ریموت جهت‌دار (۳×۳)</string>
+    <string name="widget_dpad_desc">دکمه‌های چهارجهت، تایید، برگشت، خانه و صدا برای کنترل منوی تلویزیون</string>
+    <string name="widget_status_desc">وضعیت اتصال تلویزیون</string>
+    <string name="widget_tv_name_desc">نام تلویزیون متصل</string>
+    <string name="widget_title_desc">عنوان در حال پخش</string>
+    <string name="widget_play_desc">پخش یا مکث</string>
+    <string name="widget_rw_desc">۱۰ ثانیه عقب</string>
+    <string name="widget_ff_desc">۱۰ ثانیه جلو</string>
+    <string name="widget_vol_up_desc">افزایش صدا</string>
+    <string name="widget_vol_down_desc">کاهش صدا</string>
+    <string name="widget_mute_desc">بی‌صدا یا وصل صدا</string>
+    <string name="widget_up_desc">بالا</string>
+    <string name="widget_down_desc">پایین</string>
+    <string name="widget_left_desc">چپ</string>
+    <string name="widget_right_desc">راست</string>
+    <string name="widget_ok_desc">تایید</string>
+    <string name="widget_back_desc">برگشت</string>
+    <string name="widget_home_desc">صفحه اصلی تلویزیون</string>
 </resources>

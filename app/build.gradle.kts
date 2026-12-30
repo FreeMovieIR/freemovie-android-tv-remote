@@ -1,7 +1,14 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+}
+
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.isFile) f.inputStream().use { load(it) }
 }
 
 android {
@@ -16,6 +23,19 @@ android {
         versionName = "0.2.0"
     }
 
+    signingConfigs {
+        val keystorePath = localProps.getProperty("REMOTE_KEYSTORE_PATH") ?: System.getenv("REMOTE_KEYSTORE_PATH")
+        val keystoreFile = keystorePath?.takeIf { it.isNotBlank() }?.let { file(it) }
+        if (keystoreFile != null && keystoreFile.isFile) {
+            create("remoteRelease") {
+                storeFile = keystoreFile
+                storePassword = localProps.getProperty("REMOTE_KEYSTORE_PASSWORD") ?: System.getenv("REMOTE_KEYSTORE_PASSWORD")
+                keyAlias = localProps.getProperty("REMOTE_KEY_ALIAS") ?: System.getenv("REMOTE_KEY_ALIAS")
+                keyPassword = localProps.getProperty("REMOTE_KEY_PASSWORD") ?: System.getenv("REMOTE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -24,6 +44,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            signingConfigs.findByName("remoteRelease")?.let {
+                signingConfig = it
+            }
         }
     }
 

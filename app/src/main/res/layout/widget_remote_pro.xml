@@ -3,12 +3,15 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg_obsidian"
     android:layoutDirection="rtl"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="14dp">
 
-    <!-- Header -->
+    <!-- Header: Real online state dot + TV name (Vazirmatn bitmap) + Mute key -->
     <LinearLayout
         android:id="@+id/widget_header"
         android:layout_width="match_parent"
@@ -18,157 +21,191 @@
 
         <ImageView
             android:id="@+id/widget_status_dot"
-            android:layout_width="9dp"
-            android:layout_height="9dp"
-            android:contentDescription="status"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:contentDescription="@string/widget_status_desc"
             android:src="@drawable/widget_dot_offline" />
 
-        <TextView
-            android:id="@+id/widget_tv_name"
+        <ImageView
+            android:id="@+id/widget_tv_name_img"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="فیری مووی تی‌وی"
-            android:textColor="#FBBF24"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/widget_btn_mute"
-            android:layout_width="wrap_content"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_btn_dark"
-            android:gravity="center"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="بی‌صدا"
-            android:textColor="#F1F5F9"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Title + Time -->
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:maxLines="1"
-        android:text="آماده کنترل تلویزیون"
-        android:textColor="#F1F5F9"
-        android:textSize="15sp"
-        android:textStyle="bold" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_pos"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="00:00"
-            android:textColor="#94A3B8"
-            android:textSize="10sp" />
-
-        <ProgressBar
-            android:id="@+id/widget_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="0dp"
-            android:layout_height="5dp"
+            android:layout_height="20dp"
             android:layout_marginStart="8dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:max="100"
-            android:progress="0"
-            android:progressDrawable="@drawable/widget_progress" />
+            android:contentDescription="@string/widget_tv_name_desc"
+            android:scaleType="fitStart" />
 
-        <TextView
-            android:id="@+id/widget_dur"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="00:00"
-            android:textColor="#94A3B8"
-            android:textSize="10sp" />
+        <FrameLayout
+            android:id="@+id/widget_btn_mute"
+            android:layout_width="36dp"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_key_surface"
+            android:clickable="true"
+            android:contentDescription="@string/widget_mute_desc"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/widget_mute_icon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_mute" />
+        </FrameLayout>
     </LinearLayout>
 
-    <!-- Controls Row -->
+    <!-- Title Block -->
+    <LinearLayout
+        android:id="@+id/widget_title_block"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical">
+
+        <ImageView
+            android:id="@+id/widget_title_img"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:contentDescription="@string/widget_title_desc"
+            android:scaleType="fitStart" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_subtitle_img"
+                android:layout_width="0dp"
+                android:layout_height="18dp"
+                android:layout_weight="1"
+                android:contentDescription="@null"
+                android:scaleType="fitStart" />
+
+            <ImageView
+                android:id="@+id/widget_time_img"
+                android:layout_width="wrap_content"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:scaleType="fitEnd" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Slim Amber Progress Bar -->
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="8dp"
+        android:max="100"
+        android:progress="0"
+        android:progressDrawable="@drawable/widget_progress" />
+
+    <!-- Tactile Hardware Keycap Row -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_marginTop="10dp"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
         android:gravity="center"
         android:orientation="horizontal">
 
-        <TextView
+        <FrameLayout
             android:id="@+id/widget_btn_vol_down"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_dark"
-            android:gravity="center"
-            android:text="صدا −"
-            android:textColor="#CBD5E1"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:background="@drawable/widget_key_surface"
+            android:clickable="true"
+            android:contentDescription="@string/widget_vol_down_desc"
+            android:focusable="true">
 
-        <TextView
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_vol_down" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_btn_rw"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_dark"
-            android:gravity="center"
-            android:text="−۱۰s"
-            android:textColor="#F1F5F9"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:background="@drawable/widget_key_surface"
+            android:clickable="true"
+            android:contentDescription="@string/widget_rw_desc"
+            android:focusable="true">
 
-        <TextView
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_rw10" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_btn_play"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="5dp"
-            android:layout_weight="1.35"
-            android:background="@drawable/widget_btn_amber"
-            android:gravity="center"
-            android:text="پخش / مکث"
-            android:textColor="#020617"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1.45"
+            android:background="@drawable/widget_key_amber"
+            android:clickable="true"
+            android:contentDescription="@string/widget_play_desc"
+            android:focusable="true">
 
-        <TextView
+            <ImageView
+                android:id="@+id/widget_play_icon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_play" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_btn_ff"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_dark"
-            android:gravity="center"
-            android:text="+۱۰s"
-            android:textColor="#F1F5F9"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+            android:background="@drawable/widget_key_surface"
+            android:clickable="true"
+            android:contentDescription="@string/widget_ff_desc"
+            android:focusable="true">
 
-        <TextView
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_ff10" />
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/widget_btn_vol_up"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/widget_btn_dark"
-            android:gravity="center"
-            android:text="صدا +"
-            android:textColor="#FBBF24"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:background="@drawable/widget_key_surface"
+            android:clickable="true"
+            android:contentDescription="@string/widget_vol_up_desc"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_w_vol_up" />
+        </FrameLayout>
     </LinearLayout>
 </LinearLayout>
