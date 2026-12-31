@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Gamepad
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import ir.freemovie.remote.data.ConnectionStatus
 import ir.freemovie.remote.data.RemoteFormatters
 import ir.freemovie.remote.ui.screens.AdvancedRemoteScreen
+import ir.freemovie.remote.ui.screens.AppsRemoteScreen
 import ir.freemovie.remote.ui.screens.ConnectScreen
 import ir.freemovie.remote.ui.screens.DiscoverScreen
 import ir.freemovie.remote.ui.screens.PlayerScreen
@@ -123,7 +125,7 @@ private fun FreeMovieRemoteApp(
     viewModel: RemoteViewModel,
     state: RemoteUiState,
 ) {
-    var selectedTab by remember { mutableIntStateOf(if (state.connection == null) 3 else 0) }
+    var selectedTab by remember { mutableIntStateOf(if (state.connection == null) 4 else 0) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(state.toastMessage) {
@@ -169,7 +171,7 @@ private fun FreeMovieRemoteApp(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
-                                .clickable { selectedTab = 3 }
+                                .clickable { selectedTab = 4 }
                                 .padding(vertical = 2.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -284,8 +286,9 @@ private fun FreeMovieRemoteApp(
                         val tabs = listOf(
                             Triple(0, R.string.tab_remote, Icons.Rounded.Gamepad),
                             Triple(1, R.string.tab_player, Icons.Rounded.PlayCircle),
-                            Triple(2, R.string.tab_discover, Icons.Rounded.Explore),
-                            Triple(3, R.string.tab_connect, Icons.Rounded.Cast),
+                            Triple(2, R.string.tab_apps, Icons.Rounded.Apps),
+                            Triple(3, R.string.tab_discover, Icons.Rounded.Explore),
+                            Triple(4, R.string.tab_connect, Icons.Rounded.Cast),
                         )
                         tabs.forEach { (idx, labelRes, icon) ->
                             NavigationBarItem(
@@ -323,7 +326,7 @@ private fun FreeMovieRemoteApp(
                             onSleepTimer = viewModel::startSleepTimer,
                             onTogglePrivateListening = viewModel::togglePrivateListening,
                             onUploadSubtitle = viewModel::uploadSubtitle,
-                            onOpenDiscover = { selectedTab = 2 },
+                            onOpenDiscover = { selectedTab = 3 },
                         )
                     } else {
                         RemoteScreen(
@@ -344,7 +347,20 @@ private fun FreeMovieRemoteApp(
                         onUploadSubtitle = viewModel::uploadSubtitle,
                         onModifyQueue = viewModel::modifyQueue,
                     )
-                    2 -> DiscoverScreen(
+                    2 -> AppsRemoteScreen(
+                        state = state,
+                        onRefreshApps = viewModel::loadTvApps,
+                        onLaunchApp = viewModel::launchTvApp,
+                        onLaunchDeepLink = viewModel::launchDeepLink,
+                        onStartPairing = viewModel::startSystemPairing,
+                        onSubmitPin = viewModel::submitSystemPairingPin,
+                        onCancelPairing = viewModel::cancelSystemPairing,
+                        onConnectSystem = viewModel::connectSystemRemote,
+                        onForgetSystem = viewModel::forgetSystemPairing,
+                        onSendKey = viewModel::sendSystemKey,
+                        onSendText = viewModel::sendSystemText,
+                    )
+                    3 -> DiscoverScreen(
                         state = state,
                         onSearch = viewModel::searchCatalog,
                         onRefresh = viewModel::loadTrending,
@@ -357,7 +373,7 @@ private fun FreeMovieRemoteApp(
                         },
                         onAddToQueue = { q -> viewModel.modifyQueue("add", item = q) },
                     )
-                    3 -> ConnectScreen(
+                    4 -> ConnectScreen(
                         state = state,
                         onScan = viewModel::startScan,
                         onPair = viewModel::pair,

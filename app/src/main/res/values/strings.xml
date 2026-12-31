@@ -4,6 +4,7 @@
     <!-- Tabs -->
     <string name="tab_remote">ریموت</string>
     <string name="tab_player">پخش‌کننده</string>
+    <string name="tab_apps">اپ‌ها</string>
     <string name="tab_discover">کاوش</string>
     <string name="tab_connect">اتصال</string>
 

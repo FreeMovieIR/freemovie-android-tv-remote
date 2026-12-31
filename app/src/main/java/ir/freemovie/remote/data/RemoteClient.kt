@@ -108,6 +108,14 @@ class RemoteClient {
     suspend fun fetchLinks(conn: SavedTvConnection, type: String, tmdbId: Int): ApiResult<RemoteLinksResponse> =
         get(conn.baseUrl, "/api/v1/catalog/links?type=$type&tmdbId=$tmdbId", conn.token) { json.decodeFromString(it) }
 
+    suspend fun fetchApps(conn: SavedTvConnection): ApiResult<RemoteAppsResponse> =
+        get(conn.baseUrl, "/api/v1/apps", conn.token) { json.decodeFromString(it) }
+
+    suspend fun launchApp(conn: SavedTvConnection, packageName: String = "", deepLink: String = ""): ApiResult<RemoteOkResponse> =
+        post(conn.baseUrl, "/api/v1/apps/launch", conn.token, json.encodeToString(RemoteAppLaunchRequest(packageName, deepLink))) {
+            json.decodeFromString(it)
+        }
+
     suspend fun fetchRawUrl(url: String): ApiResult<String> = withContext(Dispatchers.IO) {
         val req = Request.Builder().url(url).get().build()
         execute(req) { it }

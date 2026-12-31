@@ -6,9 +6,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import ir.freemovie.remote.data.ApiResult
 import ir.freemovie.remote.data.AppUpdateInfo
+import ir.freemovie.remote.data.AtvProto
+import ir.freemovie.remote.data.AtvRemoteClient
+import ir.freemovie.remote.data.AtvRemoteState
+import ir.freemovie.remote.data.AtvRemoteStatus
 import ir.freemovie.remote.data.ConnectionEvent
 import ir.freemovie.remote.data.ConnectionMonitor
 import ir.freemovie.remote.data.ConnectionStatus
+import ir.freemovie.remote.data.ControllableTvApp
 import ir.freemovie.remote.data.DiscoveredTv
 import ir.freemovie.remote.data.PrivateListeningEngine
 import ir.freemovie.remote.data.RemoteCastRequest
@@ -22,6 +27,7 @@ import ir.freemovie.remote.data.RemoteStateResponse
 import ir.freemovie.remote.data.RemoteStorage
 import ir.freemovie.remote.data.RemoteTitleDto
 import ir.freemovie.remote.data.SavedTvConnection
+import ir.freemovie.remote.data.TvAppPresets
 import ir.freemovie.remote.data.TvDiscovery
 import ir.freemovie.remote.data.UpdateChecker
 import ir.freemovie.remote.widget.FreeMovieRemoteWidget
@@ -73,6 +79,9 @@ data class RemoteUiState(
     val remoteUpdate: AppUpdateInfo? = null,
     val tvUpdate: AppUpdateInfo? = null,
     val checkingUpdates: Boolean = false,
+    val tvApps: List<ControllableTvApp> = emptyList(),
+    val loadingApps: Boolean = false,
+    val atvState: AtvRemoteState = AtvRemoteState(),
 )
 
 class RemoteViewModel(application: Application) : AndroidViewModel(application) {
@@ -80,6 +89,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     private val client = RemoteClient()
     private val discovery = TvDiscovery(application)
     private val privateAudio = PrivateListeningEngine()
+    private val atvClient = AtvRemoteClient(application)
 
     private val _uiState = MutableStateFlow(
         storage.loadConnection().let { saved ->
@@ -110,13 +120,131 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.value = _uiState.value.copy(scanning = active)
             }
         }
+        viewModelScope.launch {
+            atvClient.state.collect { st ->
+                _uiState.value = _uiState.value.copy(atvState = st)
+            }
+        }
         checkForUpdates(force = false)
         if (_uiState.value.connection != null) {
             startPolling()
             loadTrending()
+            loadTvApps()
+            atvClient.connectIfPaired(_uiState.value.connection?.host)
         } else {
             discovery.startScan()
         }
+    }
+
+    fun loadTvApps() {
+        val conn = _uiState.value.connection ?: run {
+            _uiState.value = _uiState.value.copy(tvApps = emptyList(), loadingApps = false)
+            return
+        }
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(loadingApps = true)
+            when (val res = client.fetchApps(conn)) {
+                is ApiResult.Success -> {
+                    _uiState.value = _uiState.value.copy(
+                        tvApps = TvAppPresets.mergeWithInstalled(res.data.apps),
+                        loadingApps = false,
+                    )
+                }
+                is ApiResult.Failure -> {
+                    _uiState.value = _uiState.value.copy(
+                        loadingApps = false,
+                    )
+                }
+            }
+        }
+    }
+
+    fun launchTvApp(app: ControllableTvApp) {
+        viewModelScope.launch {
+            val conn = _uiState.value.connection
+            if (conn != null) {
+                val res = client.launchApp(conn, packageName = app.packageName, deepLink = "")
+                if (res is ApiResult.Success) {
+                    showToast("${app.label} روی تلویزیون باز شد")
+                    return@launch
+                }
+            }
+            if (app.deepLink.isNotBlank() && _uiState.value.atvState.status == AtvRemoteStatus.CONNECTED) {
+                val ok = atvClient.launchAppLink(app.deepLink)
+                showToast(if (ok) "${app.label} روی تلویزیون باز شد" else "خطا در باز کردن ${app.label}")
+            } else {
+                showToast("برای باز کردن ${app.label}، به تلویزیون متصل شوید")
+            }
+        }
+    }
+
+    fun launchDeepLink(rawUrl: String) {
+        val normalized = TvAppPresets.normalizeDeepLink(rawUrl)
+        if (normalized == null) {
+            showToast("لینک معتبر نیست (مثلاً لینک آپارات یا یوتیوب)")
+            return
+        }
+        viewModelScope.launch {
+            val conn = _uiState.value.connection
+            if (conn != null) {
+                val res = client.launchApp(conn, deepLink = normalized)
+                if (res is ApiResult.Success) {
+                    showToast("لینک روی تلویزیون باز شد")
+                    return@launch
+                }
+            }
+            if (_uiState.value.atvState.status == AtvRemoteStatus.CONNECTED) {
+                val ok = atvClient.launchAppLink(normalized)
+                showToast(if (ok) "لینک روی تلویزیون باز شد" else "ارسال لینک ناموفق بود")
+            } else {
+                showToast("ابتدا کنترل سیستم یا فیری‌مووی تی‌وی را وصل کنید")
+            }
+        }
+    }
+
+    fun startSystemPairing(customHost: String = "") {
+        val host = customHost.ifBlank { _uiState.value.connection?.host.orEmpty() }
+            .ifBlank { _uiState.value.atvState.host }
+            .ifBlank { _uiState.value.discoveredTvs.firstOrNull()?.host.orEmpty() }
+        val deviceName = Build.MODEL?.takeIf { it.isNotBlank() } ?: "FreeMovie Remote"
+        atvClient.startPairing(host, deviceName)
+    }
+
+    fun submitSystemPairingPin(pin: String) {
+        atvClient.submitPairingPin(pin)
+    }
+
+    fun cancelSystemPairing() {
+        atvClient.cancelPairing()
+    }
+
+    fun connectSystemRemote() {
+        val host = _uiState.value.atvState.host.ifBlank { _uiState.value.connection?.host.orEmpty() }
+        if (host.isNotBlank()) {
+            atvClient.connectControl(host, _uiState.value.atvState.controlPort)
+        }
+    }
+
+    fun sendSystemKey(keyCode: Int) {
+        if (_uiState.value.touchLocked) return
+        viewModelScope.launch {
+            val ok = atvClient.sendKey(keyCode)
+            if (!ok) {
+                showToast("ابتدا کنترل سیستم را به تلویزیون متصل کنید")
+            }
+        }
+    }
+
+    fun sendSystemText(text: String) {
+        if (text.isBlank()) return
+        viewModelScope.launch {
+            val ok = atvClient.sendText(text)
+            showToast(if (ok) "متن به تلویزیون ارسال شد" else "ابتدا کنترل سیستم را متصل کنید")
+        }
+    }
+
+    fun forgetSystemPairing() {
+        atvClient.forgetPairing()
     }
 
     fun checkForUpdates(force: Boolean = true) {
@@ -641,5 +769,6 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         pollJob?.cancel()
         sleepJob?.cancel()
         privateAudio.stop()
+        atvClient.cancelPairing()
     }
 }
